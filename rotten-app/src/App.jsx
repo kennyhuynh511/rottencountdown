@@ -2,21 +2,43 @@ import { useState, useEffect } from 'react';
 
 // import RottenCard from "./components/RottenCard"; if not using export default
 import { RottenCard } from "./components/RottenCard";
+import { AddItemModal } from "./components/AddItemModal";
 import './App.css'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
+const STORAGE_KEY = 'rotten_app_items';
 
-const MOCKMODEL = [
-  { id: 1, name: "Milk", image: "https://placehold.co/100x100", time: Date.now() + 2 * 60 * 60 * 1000, isSaved: false },
-  { id: 2, name: "Eggs", image: "https://placehold.co/100x100", time: Date.now() + 5 * 60 * 60 * 1000, isSaved: false },
-  { id: 3, name: "Bread", image: "https://placehold.co/100x100", time: Date.now() + 30 * 60 * 60 * 1000, isSaved: false },
-  { id: 4, name: "Apples", image: "https://placehold.co/100x100", time: Date.now() + 48 * 60 * 60 * 1000, isSaved: false },
-];
+function loadItemsFromStorage() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw === null) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([]));
+      return [];
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveItemsToStorage(items) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch {
+    // Ignore quota or storage availability errors.
+  }
+}
 
 function App() {
-  const [items, setItems] = useState(MOCKMODEL);
+  const [items, setItems] = useState(loadItemsFromStorage);
   const [activeFilter, setActiveFilter] = useState('home');
+  const [modalState, setModalState] = useState(null);
   const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    saveItemsToStorage(items);
+  }, [items]);
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
@@ -31,6 +53,42 @@ function App() {
     );
   };
 
+  const handleRemoveItem = (id) => {
+    setItems((prevItems) => prevItems.filter((item) => item.id !== id));
+    if (modalState?.type === 'edit' && modalState.item.id === id) {
+      setModalState(null);
+    }
+  };
+
+  const handleSaveModalItem = ({ name, image, time, location }) => {
+    if (modalState?.type === 'edit') {
+      const targetId = modalState.item.id;
+      setItems((prevItems) =>
+        prevItems.map((item) =>
+          item.id === targetId
+            ? { ...item, name, image, time, location }
+            : item
+        )
+      );
+      setModalState(null);
+      return;
+    }
+
+    setItems((prevItems) => [
+      ...prevItems,
+      {
+        id: Date.now(),
+        name,
+        image,
+        time,
+        location,
+        isSaved: false,
+      },
+    ]);
+    setActiveFilter('home');
+    setModalState(null);
+  };
+
   const displayedItems =
     activeFilter === 'favourite'
       ? items.filter((item) => item.isSaved)
@@ -39,6 +97,13 @@ function App() {
             .filter((item) => item.time - now < TWENTY_FOUR_HOURS_MS)
             .sort((a, b) => a.time - b.time)
         : items;
+
+  const emptyMessage =
+    items.length === 0
+      ? 'No items in the fridge yet. Click the add icon to add one'
+      : activeFilter === 'favourite'
+        ? 'No favourite items yet. Click the save icon on a card to add one.'
+        : 'No urgent items under 24 hours.';
 
   return (
     <div className="container-sm ">
@@ -93,17 +158,19 @@ function App() {
           </div>
         </div>
         <form className="container-fluid justify-content-start gap-3">
-          <button className="btn btn-primary btn-sm rounded-pill px-3" type="button">Add +</button>
+          <button
+            className="btn btn-primary btn-sm rounded-pill px-3"
+            type="button"
+            onClick={() => setModalState({ type: 'add' })}
+          >
+            Add +
+          </button>
         </form>
 
       </nav>
 
       {displayedItems.length === 0 ? (
-        <p className="text-center text-muted my-5">
-          {activeFilter === 'favourite'
-            ? 'No favourite items yet. Click the save icon on a card to add one.'
-            : 'No urgent items under 24 hours.'}
-        </p>
+        <p className="text-center text-muted my-5">{emptyMessage}</p>
       ) : (
         <div className="dashboard row row-cols-1 row-cols-md-3 g-4">
           {displayedItems.map((item) => (
@@ -112,12 +179,25 @@ function App() {
                 image={item.image}
                 name={item.name}
                 time={item.time}
+                location={item.location}
                 isSaved={item.isSaved}
                 onToggleSave={() => handleToggleSave(item.id)}
+                onEdit={() => setModalState({ type: 'edit', item })}
+                onRemove={() => handleRemoveItem(item.id)}
               />
             </div>
           ))}
         </div>
+      )}
+
+      {modalState && (
+        <AddItemModal
+          key={modalState.type === 'edit' ? `edit-${modalState.item.id}` : 'add'}
+          isOpen
+          initialItem={modalState.type === 'edit' ? modalState.item : null}
+          onClose={() => setModalState(null)}
+          onSave={handleSaveModalItem}
+        />
       )}
 
 
