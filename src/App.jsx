@@ -95,8 +95,8 @@ function App() {
       ? items.filter((item) => item.isSaved)
       : activeFilter === 'urgent'
         ? items
-            .filter((item) => item.time - now < TWENTY_FOUR_HOURS_MS)
-            .sort((a, b) => a.time - b.time)
+          .filter((item) => item.time - now < TWENTY_FOUR_HOURS_MS)
+          .sort((a, b) => a.time - b.time)
         : items;
 
   const emptyMessage =
@@ -155,18 +155,21 @@ function App() {
                   Urgent
                 </button>
               </li>
+              <li>
+                <form className="nav-item container-fluid justify-content-start gap-3">
+                  <button
+                    className="btn btn-primary btn-sm rounded-pill px-3"
+                    type="button"
+                    onClick={() => setModalState({ type: 'add' })}
+                  >
+                    Add +
+                  </button>
+                </form>
+              </li>
             </ul>
           </div>
         </div>
-        <form className="container-fluid justify-content-start gap-3">
-          <button
-            className="btn btn-primary btn-sm rounded-pill px-3"
-            type="button"
-            onClick={() => setModalState({ type: 'add' })}
-          >
-            Add +
-          </button>
-        </form>
+
 
       </nav>
 
