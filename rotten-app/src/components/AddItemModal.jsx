@@ -1,10 +1,8 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
+import { textToEmoji } from '../data/emojiKeywords';
 
-const DEFAULT_PLACEHOLDER_IMAGE = 'https://placehold.co/300x200';
 const MAX_NAME_LENGTH = 50;
 const MAX_LOCATION_LENGTH = 50;
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB
-const MAX_IMAGE_DIMENSION = 1920; // 1920x1920px
 
 /**
  * Parses "DD/MM/YYYY" (ignoring any trailing HH:MM:SS) at 00:00:00 local time.
@@ -56,13 +54,10 @@ export const AddItemModal = ({ isOpen, initialItem = null, onClose, onSave }) =>
   const isEditMode = Boolean(initialItem);
   const initialDateText = formatExpiryDate(initialItem?.time);
 
-  const [localImageData, setLocalImageData] = useState(initialItem?.image ?? '');
-  const [localFileName, setLocalFileName] = useState('');
   const [name, setName] = useState(initialItem?.name ?? '');
   const [expiryDateTime, setExpiryDateTime] = useState(initialDateText);
   const [location, setLocation] = useState(initialItem?.location ?? '');
   const [error, setError] = useState('');
-  const fileInputRef = useRef(null);
 
   const handleClose = () => {
     onClose();
@@ -83,61 +78,7 @@ export const AddItemModal = ({ isOpen, initialItem = null, onClose, onSave }) =>
 
   if (!isOpen) return null;
 
-  const clearSelectedFile = () => {
-    setLocalImageData('');
-    setLocalFileName('');
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  const handleLocalFileChange = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      clearSelectedFile();
-      return;
-    }
-
-    if (!file.type.startsWith('image/')) {
-      clearSelectedFile();
-      setError('Please select a valid image file from your folder.');
-      return;
-    }
-
-    if (file.size > MAX_FILE_SIZE_BYTES) {
-      clearSelectedFile();
-      setError(
-        `Image file size must be 5MB or smaller (selected file is ${(file.size / (1024 * 1024)).toFixed(2)}MB).`
-      );
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
-      const dataUrl = reader.result;
-
-      const img = new Image();
-      img.onload = () => {
-        if (img.naturalWidth > MAX_IMAGE_DIMENSION || img.naturalHeight > MAX_IMAGE_DIMENSION) {
-          clearSelectedFile();
-          setError(
-            `Image dimensions must be ${MAX_IMAGE_DIMENSION}x${MAX_IMAGE_DIMENSION}px or smaller (selected image is ${img.naturalWidth}x${img.naturalHeight}px).`
-          );
-          return;
-        }
-        setError('');
-        setLocalFileName(file.name);
-        setLocalImageData(dataUrl);
-      };
-      img.onerror = () => {
-        clearSelectedFile();
-        setError('Unable to read the selected image file.');
-      };
-      img.src = dataUrl;
-    };
-    reader.readAsDataURL(file);
-  };
+  const resolvedEmoji = textToEmoji(name);
 
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -176,7 +117,7 @@ export const AddItemModal = ({ isOpen, initialItem = null, onClose, onSave }) =>
 
     onSave({
       name: trimmedName,
-      image: localImageData || DEFAULT_PLACEHOLDER_IMAGE,
+      image: resolvedEmoji,
       time: parsedTime,
       location: trimmedLocation,
     });
@@ -218,56 +159,35 @@ export const AddItemModal = ({ isOpen, initialItem = null, onClose, onSave }) =>
                 )}
 
                 <div className="mb-3">
-                  <label htmlFor="itemPhotoInput" className="form-label fw-semibold">
-                    Item Photo
-                  </label>
-                  <input
-                    ref={fileInputRef}
-                    id="itemPhotoInput"
-                    type="file"
-                    accept="image/*"
-                    className="form-control"
-                    onChange={handleLocalFileChange}
-                  />
-                  <div className="form-text">
-                    Max file size: 5MB. Max dimensions: 1920x1920px.
-                  </div>
-                  {localFileName && (
-                    <div className="form-text">Selected: {localFileName}</div>
-                  )}
-
-                  {localImageData && (
-                    <div className="mt-2 text-center">
-                      <img
-                        src={localImageData}
-                        alt="Selected preview"
-                        className="img-thumbnail"
-                        style={{ width: '192px', height: '192px', objectFit: 'cover' }}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                <div className="mb-3">
                   <div className="d-flex justify-content-between align-items-center">
                     <label htmlFor="itemNameInput" className="form-label fw-semibold mb-1">
-                      Item Name
+                      Item Name &amp; Avatar
                     </label>
                     <small className="text-muted">
                       {name.length}/{MAX_NAME_LENGTH}
                     </small>
                   </div>
-                  <input
-                    id="itemNameInput"
-                    type="text"
-                    className="form-control"
-                    maxLength={MAX_NAME_LENGTH}
-                    placeholder="e.g. Organic Whole Milk"
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    required
-                  />
-                  <div className="form-text">Maximum {MAX_NAME_LENGTH} characters.</div>
+                  <div className="input-group">
+                    <span
+                      className="input-group-text fs-4 bg-body-tertiary"
+                      aria-label="Item emoji avatar preview"
+                    >
+                      {resolvedEmoji}
+                    </span>
+                    <input
+                      id="itemNameInput"
+                      type="text"
+                      className="form-control"
+                      maxLength={MAX_NAME_LENGTH}
+                      placeholder="e.g. Organic Whole Milk, Smashed Avo, Snags"
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="form-text">
+                    Maximum {MAX_NAME_LENGTH} characters. Avatar emoji updates automatically from the item name.
+                  </div>
                 </div>
 
                 <div className="mb-3">

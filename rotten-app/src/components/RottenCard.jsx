@@ -25,14 +25,27 @@ export const RottenCard = ({ image, name, time, location, isSaved = false, onTog
         return () => clearInterval(id);
     }, [time]);
 
+    const isImageSource = typeof image === 'string' && /^(https?:\/\/|data:image\/|\/)/i.test(image);
+
     return (
         <div className="card h-100 overflow-hidden" style={{ width: '18rem' }}>
-            <img
-                className="card-img-top w-100 d-block"
-                src={image}
-                alt={name}
-                style={{ height: '192px', width: '100%', objectFit: 'cover', objectPosition: 'center' }}
-            />
+            {isImageSource ? (
+                <img
+                    className="card-img-top w-100 d-block"
+                    src={image}
+                    alt={name}
+                    style={{ height: '192px', width: '100%', objectFit: 'cover', objectPosition: 'center' }}
+                />
+            ) : (
+                <div
+                    className="card-img-top bg-body-tertiary d-flex align-items-center justify-content-center"
+                    style={{ height: '192px', fontSize: '5rem', lineHeight: 1 }}
+                    role="img"
+                    aria-label={name}
+                >
+                    {image || '🍽️'}
+                </div>
+            )}
             <div className="card-body d-flex flex-column">
                 <h5 className="card-title ms-1">{name}</h5>
                 {location && (
@@ -99,16 +112,6 @@ export const RottenCard = ({ image, name, time, location, isSaved = false, onTog
         </div>
     );
 }
-
-
-
-//export default RottenCard; ==> Remove export text
-
-
-/* This is dumb but something I can still learn
-export const rottenCardNOJSX = () => {
-    return React.createElement("div", {id: rottenCardSample"}, React.createElement("h2", null "white wash"));
-    }*/
 
 
 

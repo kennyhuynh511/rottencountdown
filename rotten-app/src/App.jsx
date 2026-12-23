@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 // import RottenCard from "./components/RottenCard"; if not using export default
 import { RottenCard } from "./components/RottenCard";
 import { AddItemModal } from "./components/AddItemModal";
+import { ConfirmDeleteModal } from "./components/ConfirmDeleteModal";
 import './App.css'
 
 const TWENTY_FOUR_HOURS_MS = 24 * 60 * 60 * 1000;
@@ -53,11 +54,11 @@ function App() {
     );
   };
 
-  const handleRemoveItem = (id) => {
-    setItems((prevItems) => prevItems.filter((item) => item.id !== id));
-    if (modalState?.type === 'edit' && modalState.item.id === id) {
-      setModalState(null);
-    }
+  const handleConfirmDelete = () => {
+    if (modalState?.type !== 'delete') return;
+    const targetId = modalState.item.id;
+    setItems((prevItems) => prevItems.filter((item) => item.id !== targetId));
+    setModalState(null);
   };
 
   const handleSaveModalItem = ({ name, image, time, location }) => {
@@ -183,20 +184,29 @@ function App() {
                 isSaved={item.isSaved}
                 onToggleSave={() => handleToggleSave(item.id)}
                 onEdit={() => setModalState({ type: 'edit', item })}
-                onRemove={() => handleRemoveItem(item.id)}
+                onRemove={() => setModalState({ type: 'delete', item })}
               />
             </div>
           ))}
         </div>
       )}
 
-      {modalState && (
+      {(modalState?.type === 'add' || modalState?.type === 'edit') && (
         <AddItemModal
           key={modalState.type === 'edit' ? `edit-${modalState.item.id}` : 'add'}
           isOpen
           initialItem={modalState.type === 'edit' ? modalState.item : null}
           onClose={() => setModalState(null)}
           onSave={handleSaveModalItem}
+        />
+      )}
+
+      {modalState?.type === 'delete' && (
+        <ConfirmDeleteModal
+          isOpen
+          item={modalState.item}
+          onCancel={() => setModalState(null)}
+          onConfirm={handleConfirmDelete}
         />
       )}
 
