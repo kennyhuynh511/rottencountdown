@@ -1,11 +1,12 @@
 # About this page
 
-You can find the pages here: https://kennyhuynh511.github.io/kenny-portfolio/](https://kennyhuynh511.github.io/rottencountdown/
+You can find the pages here: https://kennyhuynh511.github.io/kenny-portfolio/
 
 Projects strucutre:
 Assets: Contain all photos source
-Components: Contain all Reactbits's components
-App.jsx will be the main page of the whole projects
+Components: Contain all components on the App.jsx such as the Confirmation Modal, Delete confirmation, rottencard.
+Data: Contain the dictionary of key words and emoji which used as a lookup to set up emoji cover photos when user enter the food name.
+App.jsx will be the main page of the whole projects.
 
 
 
@@ -17,5 +18,6 @@ App.jsx will be the main page of the whole projects
 
 
 ## What I have learnt
-- How to use Localstorage in a react project
-- How to lanuch an react project via Github
+- How to use Localstorage in a react project.
+- How to lanuch an react project via Github.
+- How to set emoji based on the keyword.
